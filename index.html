@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>课程盈亏统计</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --text:#1a1a1a; --sub:#8a8f98;
+    --green:#16a34a; --red:#e11d48; --amber:#f59e0b; --line:#e8e9ec;
+    --primary:#0f9d58; --primary-d:#0b7c45;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+  header{background:var(--primary); color:#fff; padding:14px 16px; position:sticky; top:0; z-index:10;}
+  header h1{margin:0; font-size:17px; font-weight:600;}
+  header .sub{margin:0; font-size:12px; opacity:.85;}
+  nav{display:flex; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:60px; z-index:9;}
+  nav button{flex:1; border:0; background:none; padding:13px 0; font-size:15px; color:var(--sub); cursor:pointer;
+    border-bottom:2px solid transparent;}
+  nav button.on{color:var(--primary); border-bottom-color:var(--primary); font-weight:600;}
+  main{padding:14px; padding-bottom:40px;}
+  .tab{display:none;} .tab.on{display:block;}
+  .card{background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .card h3{margin:0 0 10px; font-size:15px;}
+  label{display:block; font-size:13px; color:var(--sub); margin:10px 0 4px;}
+  input,select{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px;
+    background:#fff; color:var(--text);}
+  input:focus,select:focus{outline:none; border-color:var(--primary);}
+  .btn{display:block; width:100%; padding:13px; border:0; border-radius:10px; font-size:16px; font-weight:600;
+    cursor:pointer; background:var(--primary); color:#fff; text-align:center;}
+  .btn:active{background:var(--primary-d);}
+  .btn.ghost{background:#fff; color:var(--primary); border:1px solid var(--primary);}
+  .btn.danger{background:var(--red);}
+  .btn.sm{width:auto; display:inline-block; padding:8px 14px; font-size:13px;}
+  .row{display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:0;}
+  .tag{display:inline-block; padding:2px 8px; border-radius:6px; font-size:12px; background:#f0f1f3; color:var(--sub);}
+  .tag.mode{background:#e7f6ee; color:var(--primary);}
+  .tag.warn{background:#fff4e5; color:#b45309; font-weight:600;}
+  .tag.danger{background:#fee2e2; color:#b91c1c; font-weight:600;}
+  .num{font-weight:700; font-variant-numeric:tabular-nums;}
+  .pos{color:var(--green);} .neg{color:var(--red);} .zero{color:var(--sub);}
+  .sc-pill{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:700; vertical-align:2px; background:#f0f1f3; color:#8a8f98;}
+  .sc-warn{background:#fff4e5; color:#b45309;}
+  .sc-low{background:#fee2e2; color:#b91c1c;}
+  .warn300{margin-left:4px; font-size:15px;}
+  .upload{border:2px dashed #c9ccd2; border-radius:12px; padding:24px 12px; text-align:center; color:var(--sub);
+    cursor:pointer; background:#fafbfc;}
+  .upload img{max-width:100%; max-height:220px; border-radius:8px; margin-top:8px;}
+  .grid3{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+  .grid3 .card{text-align:center; margin-bottom:0;}
+  .grid3 .big{font-size:22px; font-weight:700; margin-top:4px;}
+  .pill{display:inline-block; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600;}
+  .pill.future{background:#fff7e6; color:var(--amber);}
+  .pill.done{background:#e7f6ee; color:var(--primary);}
+  .chip{display:inline-block; padding:7px 14px; border-radius:20px; font-size:13px; font-weight:600; border:1px solid var(--line);
+    background:#fff; color:var(--sub); cursor:pointer;}
+  .chip.on{background:var(--primary); color:#fff; border-color:var(--primary);}
+  .match-note{padding:9px 12px; border-radius:10px; font-size:13.5px; line-height:1.5;}
+  .match-note.ok{background:#e7f6ee; color:#1a7f4b; border:1px solid #b9e6cd;}
+  .match-note.warn{background:#fff4e5; color:#b4540a; border:1px solid #ffd9a8;}
+  .lesson-row{display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:8px;
+    margin-bottom:4px; background:#f8f9fa; cursor:pointer;}
+  .lesson-row.sel{background:#e7f6ee; border:1px solid var(--primary);}
+  .lesson-row .ck{display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted, #888); cursor:pointer; flex-shrink:0; margin-right:8px;}
+  .lesson-row .ck input{width:16px; height:16px; accent-color:var(--primary, #0a7d46);}
+  .student-list{max-height:260px; overflow-y:auto;}
+  .stu{display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .stu .rem{font-weight:700;}
+  .stu .rem.low{color:var(--red);}
+  .att-table{border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:4px;}
+  .att-head,.att-row{display:grid; grid-template-columns:1fr 82px 64px; align-items:center;}
+  .att-head{background:#f0f1f3; font-size:12px; color:var(--sub); padding:7px 10px; font-weight:600;}
+  .att-row{padding:4px 10px; border-top:1px solid var(--line);}
+  .att-row .nm{font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .att-cell{border:1px solid var(--line); border-radius:7px; padding:6px 0; text-align:center; font-size:13px; cursor:pointer; user-select:none; background:#fff;}
+  .att-cell.st-1{background:#e7f6ee; color:#0b7c45; border-color:#86d3a6;}
+  .att-cell.st-2{background:#e7f0fe; color:#1e56c0; border-color:#a9c6f5;}
+  .att-cell.st-3{background:#f0e7fe; color:#7c3aed; border-color:#cfb3f5;}
+  .att-cell.st-15{background:#e6fbf7; color:#0c7c6f; border-color:#7fd5c8;}
+  .att-cell.st-qj{background:#fff7e6; color:#b45309; border-color:#f2c77d;}
+  .att-cell.st-0{background:#fee2e2; color:#b91c1c; border-color:#f3a6a6;}
+  .att-cell.st-x{background:#f8f9fa; color:#a0a4ac; border-style:dashed;}
+  .rem-input{width:100%; padding:6px 2px; border:1px solid var(--line); border-radius:7px; text-align:center; font-size:14px;}
+  .rem-input.low{color:var(--red); border-color:#f3a6a6;}
+  .rem-wrap{position:relative; display:flex; flex-direction:column; gap:2px;}
+  .rem-after{font-size:11px; color:var(--sub); text-align:center;}
+  .empty{text-align:center; color:var(--sub); padding:30px 10px; font-size:14px;}
+  .toast{position:fixed; left:50%; bottom:70px; transform:translateX(-50%); background:rgba(0,0,0,.82); color:#fff;
+    padding:10px 18px; border-radius:20px; font-size:14px; z-index:99; display:none;}
+  .spinner{display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:-3px; margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .inline-edit{display:flex; gap:8px; align-items:center;}
+  .muted{color:var(--sub); font-size:13px;}
+  .hint{background:#fff7e6; color:#b45309; border-radius:8px; padding:8px 10px; font-size:13px; margin-bottom:10px;}
+  .modal-mask{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100; display:none; align-items:center; justify-content:center;}
+  .modal-mask.on{display:flex;}
+  .modal{background:#fff; border-radius:14px; padding:20px; width:86%; max-width:340px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>课程盈亏统计</h1>
+  <p class="sub">学生 50 元/人 · 老师按人头 20/25 或固定 300</p>
+</header>
+<nav>
+  <button data-t="report" class="on">报表</button>
+  <button data-t="entry">录入</button>
+  <button data-t="config">班级</button>
+  <button data-t="students">学生</button>
+  <button data-t="teacher">老师</button>
+</nav>
+<main>
+
+  <!-- 报表 -->
+  <div class="tab on" id="tab-report">
+    <div class="card" style="margin-bottom:8px;">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="date" id="range-start" style="flex:1; min-width:120px;">
+        <span style="font-size:13px; color:var(--sub);">至</span>
+        <input type="date" id="range-end" style="flex:1; min-width:120px;">
+      </div>
+      <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+        <button class="chip on" data-range="month">本月</button>
+        <button class="chip" data-range="3month">最近三个月</button>
+        <button class="chip" data-range="all">全部</button>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="muted">今日盈亏</div><div class="big" id="sum-today">--</div></div>
+      <div class="card"><div class="muted" id="sum-range-label">区间盈亏</div><div class="big" id="sum-month">--</div></div>
+      <div class="card"><div class="muted">本月消课金额</div><div class="big" id="sum-income">--</div></div>
+      <div class="card"><div class="muted" id="sum-cost-label">本月成本</div><div class="big" id="sum-cost">--</div></div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <h3>按班级汇总</h3>
+      <div class="hint" id="month-note" style="margin:0 0 8px;"></div>
+      <div id="by-class"></div>
+    </div>
+    <div class="card">
+      <h3>按老师汇总</h3>
+      <div id="by-teacher"></div>
+    </div>
+    <div class="card">
+      <h3>老师月工资</h3>
+      <div id="teacher-salary"></div>
+    </div>
+    <div class="card">
+      <h3>按学科汇总</h3>
+      <div id="by-subject"></div>
+    </div>
+    <div class="card">
+      <h3>最近记录</h3>
+      <div id="recent"></div>
+    </div>
+  </div>
+
+  <!-- 录入 -->
+  <div class="tab" id="tab-entry">
+    <div class="card">
+      <h3>① 上传课表截图</h3>
+      <div class="upload" id="upload-box">点这里拍照 / 选图</div>
+      <input type="file" id="file" accept="image/*" style="display:none;">
+      <div id="preview"></div>
+      <button class="btn" id="btn-recognize" style="margin-top:10px; display:none;">识别课表</button>
+    </div>
+    <div class="card" id="result-card" style="display:none;">
+      <h3>② 匹配班级（请人工复核）</h3>
+      <div id="rec-class" class="muted" style="margin-bottom:8px;"></div>
+      <div id="match-note" style="margin-bottom:10px;"></div>
+      <label>确认班级（自动匹配，可手动改）</label>
+      <select id="sel-class"></select>
+      <h3>③ 确认课时与考勤</h3>
+      <label>结算哪一节课（点选，默认最近已上完）</label>
+      <div id="lesson-list"></div>
+      <label>老师提成方式（本次，可改）</label>
+      <select id="pay-mode">
+        <option value="head20">人头 20 元/人</option>
+        <option value="head25">人头 25 元/人</option>
+        <option value="fixed300">固定 300 元/节</option>
+        <option value="fixed400">固定 400 元/节</option>
+        <option value="fixed500">固定 500 元/节</option>
+      </select>
+      <div class="hint" style="margin-top:10px;">到课情况表（像 Excel 一样改）：点「状态」格切换 到课/请假/未到，实到人数自动重算；剩余课时也能直接改。</div>
+      <div class="att-table" id="att-table"></div>
+      <div style="margin-top:8px; text-align:right; font-size:14px;">实到 <b id="att-count" style="font-size:16px;">0</b> 人（自动统计）</div>
+      <button class="btn" id="btn-save" style="margin-top:12px;">保存并算盈亏</button>
+      <div id="calc-result" style="margin-top:12px; text-align:center; font-size:16px;"></div>
+    </div>
+  </div>
+
+  <!-- 班级 -->
+  <div class="tab" id="tab-config">
+    <div class="card">
+      <h3 id="cfg-title">新增班级</h3>
+      <input type="hidden" id="cfg-id">
+      <label>班级名 *</label>
+      <input id="cfg-name" placeholder="如：新祝桥周三自然拼读">
+      <label>老师（从老师库选）</label>
+      <select id="cfg-teacher-id"></select>
+      <label>结算方式（选老师会自动带出）</label>
+      <select id="cfg-mode">
+        <option value="head20">人头 20 元/人</option>
+        <option value="head25">人头 25 元/人</option>
+        <option value="fixed300">固定 300 元/节</option>
+        <option value="fixed400">固定 400 元/节</option>
+        <option value="fixed500">固定 500 元/节</option>
+      </select>
+      <label>单生课时费（默认 50）</label>
+      <input type="number" id="cfg-price" value="50" inputmode="numeric">
+      <label>学科分类（可选）</label>
+      <input id="cfg-subject" placeholder="如：自然拼读 / 素描 / 舞蹈">
+      <button class="btn" id="btn-save-cfg" style="margin-top:14px;">保存班级</button>
+      <button class="btn ghost" id="btn-cancel-cfg" style="margin-top:8px; display:none;">取消编辑</button>
+    </div>
+    <div class="card">
+      <h3>已有班级</h3>
+      <div id="class-list"></div>
+    </div>
+  </div>
+
+  <!-- 学生 -->
+  <div class="tab" id="tab-students">
+    <div class="card">
+      <h3>选择班级</h3>
+      <select id="stu-class"></select>
+    </div>
+    <div class="card">
+      <h3>学生剩余课时</h3>
+      <div class="muted" style="margin-bottom:8px;">剩余 ≤2 节会标红提醒；点「续费」给这个学生加课。</div>
+      <div id="stu-list"></div>
+    </div>
+    <div class="card">
+      <h3>请假统计（近 12 节）</h3>
+      <div class="muted" style="margin-bottom:8px;">按最近 12 节正常课统计请假；连续请假 2 节标黄、3 节及以上标红重点跟进。</div>
+      <div id="leave-list"></div>
+    </div>
+  </div>
+
+  <!-- 老师 -->
+  <div class="tab" id="tab-teacher">
+    <div class="hint">老师在这里建档、定默认提成方式。建班时从下拉里选老师即可，录入时还能临时改。</div>
+    <div class="card">
+      <h3 id="t-title">新增老师</h3>
+      <input type="hidden" id="t-id">
+      <label>老师姓名 *</label>
+      <input id="t-name" placeholder="如：刘老师 / 王老师">
+      <label>默认提成方式</label>
+      <select id="t-mode">
+        <option value="head20">人头 20 元/人</option>
+        <option value="head25">人头 25 元/人</option>
+        <option value="fixed300">固定 300 元/节</option>
+        <option value="fixed400">固定 400 元/节</option>
+        <option value="fixed500">固定 500 元/节</option>
+      </select>
+      <button class="btn" id="btn-save-t" style="margin-top:14px;">保存老师</button>
+      <button class="btn ghost" id="btn-cancel-t" style="margin-top:8px; display:none;">取消编辑</button>
+    </div>
+    <div class="card">
+      <h3>已有老师</h3>
+      <div id="teacher-list"></div>
+    </div>
+  </div>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<div class="modal-mask" id="renew-mask">
+  <div class="modal">
+    <h3 style="margin:0 0 6px;">续费加课</h3>
+    <div class="muted" id="renew-name" style="margin-bottom:10px;"></div>
+    <label>续费节数</label>
+    <input type="number" id="renew-n" inputmode="numeric" placeholder="如：12">
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button class="btn ghost" id="renew-cancel" style="flex:1;">取消</button>
+      <button class="btn" id="renew-ok" style="flex:1;">确认续费</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let CLASSES = [];
+let TEACHERS = [];
+let RECOG = null;
+let SEL_LESSON = null;
+let SEL_DATES = new Set();
+let ATT = {};
+let REM = {};
+
+const MODE_NAME = {head20:'人头20', head25:'人头25', fixed300:'固定300', fixed400:'固定400', fixed500:'固定500'};
+// 格值循环：空 → 1 → 1.5 → 2 → 3 → 请假 → 未到 → 空（格值即该生这节课扣的课时数，1.5=1.5节）
+const ST_CYCLE = {'':'1','1':'1.5','1.5':'2','2':'3','3':'***','***':'0','0':''};
+const ST_LABEL = {'1':'✓ 到课','1.5':'✓ 1.5 课时','2':'✓ 2 课时','3':'✓ 3 课时','***':'请假','0':'✕ 未到','':'— 空'};
+const ST_CLASS = {'1':'st-1','1.5':'st-15','2':'st-2','3':'st-3','***':'st-qj','0':'st-0','':'st-x'};
+const ST_COUNT = v => { const f = parseFloat(v); return Number.isFinite(f) && f > 0; }; // 格值>0（含1.5）→ 记为实到
+
+const $ = s => document.querySelector(s);
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block';
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2200); }
+function moneyClass(n){ return n>0?'pos':(n<0?'neg':'zero'); }
+function moneySpan(n){ return '<span class="num '+moneyClass(n)+'">'+ (n>=0?'¥':'−¥') + Math.abs(n).toFixed(0) +'</span>'; }
+
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    $('#tab-'+b.dataset.t).classList.add('on');
+    if(b.dataset.t==='report') loadReport();
+    if(b.dataset.t==='config'){ loadTeachers(); loadClassTeacherSelect(); loadClasses(); }
+    if(b.dataset.t==='students') loadStuClassSelect();
+    if(b.dataset.t==='teacher') loadTeachers();
+    if(b.dataset.t==='entry') loadClassSelect();
+  };
+});
+
+async function api(path, opt){
+  const r = await fetch(path, opt||{});
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error||'请求失败');
+  return j;
+}
+
+// ===== 老师 =====
+async function loadTeachers(){
+  TEACHERS = await api('/api/teachers');
+  renderTeachers();
+}
+function renderTeachers(){
+  const el = $('#teacher-list');
+  if(!TEACHERS.length){ el.innerHTML='<div class="empty">还没有老师，先新增一个</div>'; return; }
+  el.innerHTML = TEACHERS.map(t=>`
+    <div class="row">
+      <div>
+        <div style="font-weight:600;">${t.name}</div>
+        <span class="tag mode">${MODE_NAME[t.pay_mode]||t.pay_mode}</span>
+      </div>
+      <div class="inline-edit">
+        <button class="btn ghost sm" onclick="editTeacher(${t.id})">编辑</button>
+        <button class="btn danger sm" onclick="delTeacher(${t.id})">删</button>
+      </div>
+    </div>`).join('');
+}
+function editTeacher(id){
+  const t = TEACHERS.find(x=>x.id===id);
+  $('#t-id').value=t.id; $('#t-title').textContent='编辑老师';
+  $('#t-name').value=t.name; $('#t-mode').value=t.pay_mode;
+  $('#btn-cancel-t').style.display='block';
+  window.scrollTo(0,0);
+}
+async function delTeacher(id){
+  if(!confirm('确定删除这个老师？')) return;
+  await api('/api/teachers/'+id,{method:'DELETE'}); toast('已删除'); loadTeachers(); loadClassTeacherSelect();
+}
+$('#btn-save-t').onclick = async ()=>{
+  const name = $('#t-name').value.trim();
+  if(!name){ toast('老师姓名不能为空'); return; }
+  const body = {name, pay_mode:$('#t-mode').value};
+  const id = $('#t-id').value;
+  if(id) await api('/api/teachers/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  else await api('/api/teachers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  toast('已保存'); resetTeacher(); loadTeachers(); loadClassTeacherSelect();
+};
+$('#btn-cancel-t').onclick = resetTeacher;
+function resetTeacher(){
+  $('#t-id').value=''; $('#t-title').textContent='新增老师';
+  $('#t-name').value=''; $('#t-mode').value='head20';
+  $('#btn-cancel-t').style.display='none';
+}
+
+// ===== 班级 =====
+async function loadClassTeacherSelect(){
+  const sel = $('#cfg-teacher-id');
+  sel.innerHTML = '<option value="">— 暂不指定老师 —</option>' +
+    TEACHERS.map(t=>`<option value="${t.id}">${t.name}（${MODE_NAME[t.pay_mode]}）</option>`).join('');
+}
+$('#cfg-teacher-id').onchange = ()=>{
+  const tid = parseInt($('#cfg-teacher-id').value);
+  const t = TEACHERS.find(x=>x.id===tid);
+  if(t) $('#cfg-mode').value = t.pay_mode;
+};
+
+async function loadClasses(){
+  CLASSES = await api('/api/classes');
+  const el = $('#class-list');
+  if(!CLASSES.length){ el.innerHTML='<div class="empty">还没有班级，先新增一个</div>'; return; }
+  el.innerHTML = CLASSES.map(c=>`
+    <div class="row">
+      <div>
+        <div style="font-weight:600;">${c.name} ${c.teacher?'· '+c.teacher:''}</div>
+        <div style="margin-top:2px;">
+          <span class="tag mode">${MODE_NAME[c.pay_mode]||c.pay_mode}</span>
+          <span class="tag">${c.price}元/生</span>
+          ${c.subject?'<span class="tag">'+c.subject+'</span>':''}
+        </div>
+      </div>
+      <div class="inline-edit">
+        <button class="btn ghost sm" onclick="editClass(${c.id})">编辑</button>
+        <button class="btn danger sm" onclick="delClass(${c.id})">删</button>
+      </div>
+    </div>`).join('');
+}
+function editClass(id){
+  const c = CLASSES.find(x=>x.id===id);
+  $('#cfg-id').value=c.id; $('#cfg-title').textContent='编辑班级';
+  $('#cfg-name').value=c.name; $('#cfg-teacher-id').value=c.teacher_id||'';
+  $('#cfg-mode').value=c.pay_mode; $('#cfg-price').value=c.price; $('#cfg-subject').value=c.subject||'';
+  $('#btn-cancel-cfg').style.display='block';
+  window.scrollTo(0,0);
+}
+async function delClass(id){
+  if(!confirm('确定删除这个班级？（不影响已有结算记录）')) return;
+  await api('/api/classes/'+id,{method:'DELETE'}); toast('已删除'); loadClasses();
+}
+$('#btn-save-cfg').onclick = async ()=>{
+  const body = {name:$('#cfg-name').value.trim(),
+    teacher_id: $('#cfg-teacher-id').value || null,
+    pay_mode:$('#cfg-mode').value, price:parseFloat($('#cfg-price').value)||50, subject:$('#cfg-subject').value};
+  if(!body.name){ toast('班级名不能为空'); return; }
+  const id = $('#cfg-id').value;
+  if(id) await api('/api/classes/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  else await api('/api/classes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  toast('已保存'); resetCfg(); loadClasses();
+};
+$('#btn-cancel-cfg').onclick = resetCfg;
+function resetCfg(){
+  $('#cfg-id').value=''; $('#cfg-title').textContent='新增班级';
+  ['cfg-name','cfg-subject'].forEach(i=>$('#'+i).value='');
+  $('#cfg-teacher-id').value=''; $('#cfg-mode').value='head20'; $('#cfg-price').value=50;
+  $('#btn-cancel-cfg').style.display='none';
+}
+
+// ===== 学生 =====
+async function loadStuClassSelect(){
+  CLASSES = await api('/api/classes');
+  const sel = $('#stu-class');
+  if(!CLASSES.length){ sel.innerHTML='<option value="">— 请先在「班级」页新增 —</option>'; $('#stu-list').innerHTML=''; return; }
+  sel.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${c.name}${c.teacher?' · '+c.teacher:''}</option>`).join('');
+  loadStudents();
+}
+$('#stu-class').onchange = loadStudents;
+function escapeName(n){ return String(n||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+async function loadStudents(){
+  const cid = parseInt($('#stu-class').value);
+  if(!cid){ $('#stu-list').innerHTML='<div class="empty">请选择班级</div>'; $('#leave-list').innerHTML=''; return; }
+  const ss = await api('/api/students/'+cid);
+  $('#stu-list').innerHTML = ss.length ? ss.map(s=>{
+    const low = (s.remaining!=null && s.remaining<=2);
+    return `<div class="row">
+      <div>
+        <div style="font-weight:600;">${s.name}</div>
+        <div class="muted">剩余 <span class="num ${low?'neg':''}" style="font-size:16px;">${s.remaining}</span> 节</div>
+      </div>
+      <button class="btn sm" onclick="openRenew(${s.id}, '${escapeName(s.name)}', ${s.remaining})">续费</button>
+    </div>`;
+  }).join('') : '<div class="empty">这个班还没有学生</div>';
+  loadLeaveStats(cid);
+}
+
+async function loadLeaveStats(cid){
+  const el = $('#leave-list');
+  if(!cid){ el.innerHTML=''; return; }
+  try{
+    const data = await api('/api/leave-stats?class_id='+cid+'&window=12');
+    data.sort((a,b)=> (b.max_consecutive-a.max_consecutive) || (b.absences-a.absences));
+    if(!data.length){ el.innerHTML='<div class="empty">这个班还没有考勤记录</div>'; return; }
+    el.innerHTML = data.map(s=>{
+      let badge = '';
+      if(s.max_consecutive>=3) badge = '<span class="tag danger">连续请假 '+s.max_consecutive+' 节</span>';
+      else if(s.max_consecutive===2) badge = '<span class="tag warn">连续请假 2 节</span>';
+      const runs = (s.runs||[]).map(r=>`${r.start}~${r.end}`).join('、');
+      const abs = s.absences>0 ? `<b style="color:var(--red);">${s.absences}</b>` : '0';
+      return `<div class="row">
+        <div>
+          <div style="font-weight:600;">${s.student} ${badge}</div>
+          <div class="muted">近 ${s.total_lessons} 节：请假 ${abs} 次 · 到课 ${s.attended} 次${runs?' · 连续 '+runs:''}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(err){ el.innerHTML='<div class="empty">请假统计加载失败</div>'; }
+}
+let RENEW_ID = null;
+function openRenew(id, name, remaining){
+  RENEW_ID = id;
+  $('#renew-name').textContent = name + '（当前剩余 ' + remaining + ' 节）';
+  $('#renew-n').value = '';
+  setTimeout(()=>$('#renew-n').focus(), 50);
+  $('#renew-mask').classList.add('on');
+}
+$('#renew-cancel').onclick = ()=> $('#renew-mask').classList.remove('on');
+$('#renew-ok').onclick = async ()=>{
+  const n = parseInt($('#renew-n').value);
+  if(!n || n<=0){ toast('请输入要续的节数'); return; }
+  try{
+    const r = await api('/api/students/'+RENEW_ID+'/renew',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n})});
+    $('#renew-mask').classList.remove('on');
+    toast(`${r.name} 续费 ${r.added} 节 ✅ 现在剩 ${r.remaining} 节`);
+    loadStudents();
+  }catch(err){ toast(err.message); }
+};
+
+// ===== 录入 =====
+async function loadClassSelect(){
+  CLASSES = await api('/api/classes');
+  const sel = $('#sel-class');
+  if(!CLASSES.length){ sel.innerHTML='<option value="">— 请先在「班级」页新增 —</option>'; return; }
+  sel.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${c.name}${c.teacher?' · '+c.teacher:''}</option>`).join('');
+  syncPayMode();
+}
+function syncPayMode(){
+  const cid = parseInt($('#sel-class').value);
+  const c = CLASSES.find(x=>x.id===cid);
+  if(c) $('#pay-mode').value = c.pay_mode || 'head20';
+}
+$('#sel-class').onchange = syncPayMode;
+
+$('#upload-box').onclick = ()=>$('#file').click();
+$('#file').onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    $('#preview').innerHTML = `<img src="${rd.result}">`;
+    $('#btn-recognize').style.display='block';
+    $('#result-card').style.display='none';
+  };
+  rd.readAsDataURL(f);
+};
+
+$('#btn-recognize').onclick = async ()=>{
+  const f = $('#file').files[0]; if(!f){ toast('请先选图'); return; }
+  const b64 = await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(f); });
+  const btn = $('#btn-recognize'); btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span>识别中…';
+  try{
+    RECOG = await api('/api/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_base64:b64})});
+    renderRecog();
+  }catch(err){ toast(err.message); }
+  btn.disabled=false; btn.textContent='识别课表';
+};
+
+function normTime(t){ return String(t||'').replace(/：/g,':').replace(/\s/g,''); }
+function timeOf(name){
+  const m = String(name||'').match(/(\d{1,2}[:：]\d{2})\s*[-~—–～]\s*(\d{1,2}[:：]\d{2})/);
+  return m ? normTime(m[0]) : null;
+}
+function matchClass(recogName){
+  if(!recogName) return null;
+  const TIMERX = /(\d{1,2}[:：]\d{2})\s*[-~—–～]\s*(\d{1,2}[:：]\d{2})/;
+  // 1) 精确相等
+  let m = CLASSES.find(c=> c.name === recogName);
+  if(m) return m;
+  const rt = timeOf(recogName);
+  const base = String(recogName).replace(TIMERX,'').trim();
+  // 2) 名称(去时间) + 时间 双重匹配：同名不同时段用时间区分；不同名绝不因时间相同误配
+  if(rt && base){
+    m = CLASSES.find(c=>{
+      const cb = String(c.name).replace(TIMERX,'').trim();
+      return cb === base && timeOf(c.name) === rt;
+    });
+    if(m) return m;
+  }
+  // 3) 名称(去时间)唯一匹配（仅当识别结果没时间时才兜底，候选唯一才认）
+  if(!rt){
+    const cands = CLASSES.filter(c=>{
+      const cb = String(c.name).replace(TIMERX,'').trim();
+      return base && cb && (base.includes(cb) || cb.includes(base));
+    });
+    if(cands.length === 1) return cands[0];
+  }
+  return null;
+}
+
+async function checkStudentOverlap(match){
+  $('#match-note').className = 'match-note ok';
+  $('#match-note').innerHTML = '✅ 已匹配到已有班级：<b>'+match.name+'</b>'+(match.teacher?'（'+match.teacher+'）':'');
+  try{
+    const stuNames = (RECOG.students||[]).map(s=>s.name);
+    const existing = await api('/api/students/'+match.id);
+    const existingNames = (existing||[]).map(s=>s.name);
+    if(stuNames.length && existingNames.length){
+      const overlap = stuNames.filter(n=>existingNames.includes(n)).length;
+      const rate = overlap / Math.max(stuNames.length, existingNames.length);
+      if(rate < 0.5){
+        $('#match-note').className = 'match-note warn';
+        $('#match-note').innerHTML = '⚠️ 匹配到「'+match.name+'」，但识别出的 '+stuNames.length+' 名学生里只有 <b>'+overlap+' 名</b>与该班现有 '+existingNames.length+' 名重合 —— 很可能是<b>另一门课</b>！请检查班级是否选对。';
+      }
+    }
+  }catch(e){}
+}
+
+function renderRecog(){
+  const sb = $('#btn-save'); sb.disabled=false; sb.textContent='保存并算盈亏';
+  $('#calc-result').innerHTML='';
+  const today = new Date().toISOString().slice(0,10);
+  // 识别结果显式回显：班级名 + 上课时间 + 学生数
+  const ct = RECOG.class_time || timeOf(RECOG.class_name||'') || '';
+  const stuN = (RECOG.students||[]).length;
+  $('#rec-class').innerHTML = '识别班级：<b>'+ (RECOG.class_name||'未知') +'</b>'
+    + (ct ? ' <span class="pill done">'+ct+'</span>' : ' <span class="pill future">未识别到时间</span>')
+    + (stuN ? ' <span class="muted">· '+stuN+' 人</span>' : '');
+  // 匹配状态可视化：命中已有班 vs 新班（关键防线，不再静默匹配）
+  const match = matchClass(RECOG.class_name||'');
+  if(match){
+    $('#sel-class').value = match.id;
+    checkStudentOverlap(match);
+  } else {
+    $('#match-note').className = 'match-note warn';
+    $('#match-note').innerHTML = '⚠️ 未匹配到已有班级 —— 这是一门<b>新班级</b>。点下面按钮创建后即可保存（不会误存到旧班）。';
+    // 锁定保存：sel-class 置为"未匹配"占位（值为空），直接点保存会被拦截
+    $('#sel-class').innerHTML = '<option value="">⚠️ 未匹配到已有班级，请先创建新班级</option>';
+    // 一键创建按钮
+    const cleanName = (RECOG.class_name||'').replace('考勤记录表','').replace('：',':').replace(/\s+/g,'').trim();
+    $('#match-note').insertAdjacentHTML('afterend', '<button class="btn" id="btn-create-class" style="margin-top:8px;">🆕 一键创建「'+cleanName+'」</button>');
+    const cbtn = $('#btn-create-class');
+    cbtn.onclick = async ()=>{
+      cbtn.disabled = true; cbtn.textContent = '创建中…';
+      try{
+        const r = await api('/api/classes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+          name: cleanName, teacher_id: null, pay_mode: $('#pay-mode').value, price: 50,
+          subject: (cleanName.match(/PU\d+|[A-Za-z]+/)||[''])[0] || ''
+        })});
+        toast(r.existed ? '该班级已存在，已选中 ✅' : '新班级已创建 ✅');
+        await loadClassSelect();
+        $('#sel-class').value = r.id;
+        syncPayMode();
+        cbtn.remove();
+        $('#match-note').className = 'match-note ok';
+        $('#match-note').innerHTML = '✅ 已选中班级：<b>'+cleanName+'</b>。核对下方课时与考勤后点「保存并算盈亏」。';
+      }catch(e){ toast(e.message); cbtn.disabled=false; cbtn.textContent='🆕 一键创建新班级'; }
+    };
+  }
+  syncPayMode();
+
+  const lessons = (RECOG.lessons||[]).slice();
+  // 默认选中：最近一节已上完的课（用于查看/编辑考勤）
+  const done = lessons.filter(l=> !l.is_future);
+  SEL_LESSON = done.length ? done[done.length-1] : (lessons[0]||null);
+  // 默认勾选：所有已上完的课都保存（根治"只存最近一节"）
+  SEL_DATES = new Set(done.map(l=>l.date));
+  $('#lesson-list').innerHTML = lessons.map(l=>{
+    const future = l.is_future || (l.date && l.date > today);
+    const sel = SEL_LESSON && l===SEL_LESSON;
+    const chk = SEL_DATES.has(l.date);
+    return `<div class="lesson-row ${sel?'sel':''}" data-date="${l.date}">
+      <label class="ck"><input type="checkbox" class="ck-save" data-date="${l.date}" ${chk?'checked':''}>保存</label>
+      <div><div style="font-weight:600;">${l.date||'?'}</div>
+      <span class="pill ${future?'future':'done'}">${future?'预考勤·待确认':'已上完'}</span></div>
+      <div class="num">实到 ${l.attended??'—'} 人</div>
+    </div>`;
+  }).join('') || '<div class="empty">未识别到课时行</div>';
+
+  document.querySelectorAll('.lesson-row').forEach(el=>{
+    el.onclick=(e)=>{
+      if(e.target.classList.contains('ck-save')) return;
+      document.querySelectorAll('.lesson-row').forEach(x=>x.classList.remove('sel'));
+      el.classList.add('sel');
+      SEL_LESSON = lessons.find(l=>l.date===el.dataset.date);
+      applyLesson();
+    };
+  });
+  document.querySelectorAll('.ck-save').forEach(el=>{
+    el.onclick=(e)=>{
+      e.stopPropagation();
+      const d = el.dataset.date;
+      if(el.checked) SEL_DATES.add(d); else SEL_DATES.delete(d);
+    };
+  });
+
+  REM = {};
+  (RECOG.students||[]).forEach(s=>{ REM[s.name] = s.remaining ?? ''; });
+  applyLesson();
+
+  $('#result-card').style.display='block';
+  $('#result-card').scrollIntoView({behavior:'smooth'});
+}
+
+function applyLesson(){
+  const att = SEL_LESSON && SEL_LESSON.attendance ? SEL_LESSON.attendance : {};
+  ATT = {};
+  (RECOG.students||[]).forEach(s=>{ ATT[s.name] = att[s.name] ?? ''; });
+  renderAttTable();
+}
+function renderAttTable(){
+  const stu = RECOG.students || [];
+  $('#att-table').innerHTML =
+    '<div class="att-head"><span>学生</span><span>到课状态</span><span>剩余课时</span></div>' +
+    stu.map(s=>{
+      const st = ATT[s.name] ?? '';
+      const baseVal = (REM[s.name]!=='' && REM[s.name]!=null) ? REM[s.name] : (s.remaining ?? '');
+      const base = parseFloat(baseVal);
+      const g = parseFloat(st);
+      const after = (Number.isFinite(base) && Number.isFinite(g) && g>0) ? (base - g) : null;
+      const low = (REM[s.name]!=='' && REM[s.name]!=null && parseFloat(REM[s.name])<=2);
+      const afterTxt = (after!=null) ? `<span class="rem-after">扣后剩 ${after}</span>` : '';
+      return `<div class="att-row">
+        <span class="nm">${s.name}</span>
+        <div class="att-cell ${ST_CLASS[st]||'st-x'}" data-n="${s.name}">${ST_LABEL[st]||'— 空'}</div>
+        <div class="rem-wrap">
+          <input class="rem-input${low?' low':''}" type="number" step="0.5" data-n="${s.name}" value="${baseVal}" inputmode="decimal">
+          ${afterTxt}
+        </div>
+      </div>`;
+    }).join('') || '<div class="empty">未识别到学生</div>';
+  updateAttCount();
+  document.querySelectorAll('.att-cell').forEach(el=>{
+    el.onclick=()=>{ const n=el.dataset.n; const cur=ATT[n]??''; ATT[n]=ST_CYCLE[cur]||'1'; renderAttTable(); };
+  });
+  document.querySelectorAll('.rem-input').forEach(el=>{
+    el.oninput=()=>{ REM[el.dataset.n]=el.value; };
+  });
+}
+function updateAttCount(){
+  $('#att-count').textContent = Object.values(ATT).filter(ST_COUNT).length;
+}
+
+$('#btn-save').onclick = async ()=>{
+  const dates = [...SEL_DATES].sort();
+  if(!dates.length){ toast('请勾选要保存的课时'); return; }
+  const cid = parseInt($('#sel-class').value);
+  if(!cid){ toast('请先选择班级'); return; }
+  const pay_mode = $('#pay-mode').value;
+  const students = (RECOG.students||[]).map(s=>({name:s.name, remaining:(REM[s.name]!=='' && REM[s.name]!=null) ? REM[s.name] : s.remaining}));
+  const btn=$('#btn-save'); btn.disabled=true; btn.textContent='保存中…';
+  let saved=0, tIncome=0, tCost=0, tProfit=0;
+  try{
+    for(const date of dates){
+      const lesson = (RECOG.lessons||[]).find(l=>l.date===date);
+      // 当前正在查看/编辑的那节，用编辑后的考勤；其余用识别原始考勤
+      let att = (lesson && date === (SEL_LESSON && SEL_LESSON.date)) ? ATT : (lesson && lesson.attendance ? lesson.attendance : {});
+      const attended = Object.values(att).filter(ST_COUNT).length;
+      if(dates.length===1 && attended===0 && !confirm('实到 0 人，确定保存吗？')) return;
+      const body = {class_id:cid, lesson_date:date, attended, pay_mode, attendance:att, students};
+      const r = await api('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(r.skipped) continue; // 该节已保存过，跳过
+      tIncome+=r.income; tCost+=r.cost; tProfit+=r.profit; saved++;
+    }
+    if(!saved){ toast('这些课时都已保存过，无需重复 ✅'); btn.textContent='已保存过'; btn.disabled=true; return; }
+    const mn = MODE_NAME[pay_mode]||pay_mode;
+    $('#calc-result').innerHTML = `
+      <div>已保存 <b>${saved}</b> 节课</div>
+      <div>收入 <b>¥${tIncome.toFixed(0)}</b> − 成本 <b>¥${tCost.toFixed(0)}</b>（${mn}）</div>
+      <div style="font-size:20px;margin-top:4px;">盈亏 ${moneySpan(tProfit)}</div>`;
+    toast(`已保存 ${saved} 节 ✅`);
+    btn.textContent='✅ 已保存'; btn.disabled=true;
+    $('#preview').innerHTML=''; $('#btn-recognize').style.display='none'; $('#file').value='';
+  }catch(err){ toast(err.message); btn.disabled=false; btn.textContent='保存并算盈亏'; }
+};
+
+// ===== 报表 =====
+let RANGE_MODE = 'month';
+let RANGE = {start:'', end:''};
+function fmtDate(y,m,d){ return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+function setRange(mode, start, end){
+  RANGE_MODE = mode;
+  const now = new Date();
+  const y = now.getFullYear(), mo = now.getMonth();
+  if(mode==='month'){
+    RANGE.start = fmtDate(y, mo+1, 1);
+    RANGE.end = fmtDate(y, mo+1, new Date(y, mo+1, 0).getDate());
+  } else if(mode==='3month'){
+    const sm = new Date(y, mo-2, 1);
+    RANGE.start = fmtDate(sm.getFullYear(), sm.getMonth()+1, 1);
+    RANGE.end = fmtDate(y, mo+1, new Date(y, mo+1, 0).getDate());
+  } else if(mode==='all'){
+    RANGE.start = ''; RANGE.end = '';
+  } else if(mode==='custom'){
+    RANGE.start = start||''; RANGE.end = end||'';
+  }
+  $('#range-start').value = RANGE.start;
+  $('#range-end').value = RANGE.end;
+  const labels = {month:'本月盈亏', '3month':'近三个月盈亏', all:'全部盈亏', custom:'自定义区间盈亏'};
+  $('#sum-range-label').textContent = labels[mode] || '区间盈亏';
+  const costLabels = {month:'本月成本', '3month':'近三个月成本', all:'全部成本', custom:'自定义区间成本'};
+  $('#sum-cost-label').textContent = costLabels[mode] || '区间成本';
+  document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('on', b.dataset.range===mode));
+  loadReport();
+}
+
+async function loadReport(){
+  const recs = await api('/api/records');
+  const now = new Date(); const today = now.toISOString().slice(0,10);
+  const sum = (arr)=>{let s=0;arr.forEach(r=>s+=r.profit||0);return s;};
+  const sumCost = (arr)=>{let s=0;arr.forEach(r=>s+=r.cost||0);return s;};
+  const sumIncome = (arr)=>{let s=0;arr.forEach(r=>s+=r.income||0);return s;};
+  const t = recs.filter(r=>r.lesson_date===today);
+  const inRange = recs.filter(r=>{
+    const d = r.lesson_date||'';
+    if(!d) return false;
+    if(RANGE.start && d < RANGE.start) return false;
+    if(RANGE.end && d > RANGE.end) return false;
+    return true;
+  });
+  const monthStart = fmtDate(now.getFullYear(), now.getMonth()+1, 1);
+  const monthEnd = fmtDate(now.getFullYear(), now.getMonth()+1, new Date(now.getFullYear(), now.getMonth()+1, 0).getDate());
+  const inMonth = recs.filter(r => (r.lesson_date||'') >= monthStart && (r.lesson_date||'') <= monthEnd);
+  setBig('sum-today', sum(t)); setBig('sum-month', sum(inRange));
+  setIncome('sum-income', sumIncome(inMonth));
+  setCost('sum-cost', sumCost(inRange));
+  $('#month-note').textContent = (RANGE.start && RANGE.end)
+    ? `统计区间：${RANGE.start} ~ ${RANGE.end}，共 ${inRange.length} 节课`
+    : `统计区间：全部历史，共 ${inRange.length} 节课`;
+
+  const group = (arr, key, label, showAttended)=>{
+    const g = {};
+    arr.forEach(r=>{ const k = r[key] || '未指定'; g[k]=g[k]||{c:0,i:0,n:0,att:null,pay:null};
+      g[k].c+=r.cost||0; g[k].i+=r.income||0; g[k].n+=1;
+      if(g[k].att===null) g[k].att = r.attended;
+      if(g[k].pay===null) g[k].pay = r.pay_mode; });
+    const rows = Object.entries(g);
+    return rows.length ? rows.map(([k,v])=>{
+      let pill = '';
+      let warn300 = '';
+      if(showAttended && v.att != null){
+        const cls = v.att < 8 ? 'sc-low' : (v.att < 12 ? 'sc-warn' : '');
+        pill = `<span class="sc-pill ${cls}" title="最近一节课实到人数">实到 ${v.att}人</span>`;
+        if(v.att < 12 && v.pay && v.pay.indexOf('fixed')===0){
+          warn300 = '<span class="warn300" title="实到少于12人且固定工资，收入可能不足">❗</span>';
+        }
+      }
+      return `
+      <div class="row"><div><div style="font-weight:600;">${k}${warn300}${pill}</div>
+      <div class="muted">${v.n} 节 · 收入 ¥${v.i.toFixed(0)} · 成本 ¥${v.c.toFixed(0)}</div></div>
+      <div>${moneySpan(v.i-v.c)}</div></div>`;
+    }).join('') : '<div class="empty">区间内还没有记录</div>';
+  };
+  $('#by-class').innerHTML = group(inRange, 'class_name', '', true);
+  $('#by-teacher').innerHTML = group(inRange, 'teacher', '', false);
+  $('#by-subject').innerHTML = group(inRange, 'subject', '', false);
+  $('#teacher-salary').innerHTML = renderTeacherSalary(inRange);
+
+  $('#recent').innerHTML = recs.length ? recs.slice(0,15).map(r=>`
+    <div class="row"><div><div style="font-weight:600;">${r.class_name}</div>
+    <div class="muted">${r.lesson_date} · 实到 ${r.attended} 人 · ${r.teacher||'—'} · ${MODE_NAME[r.pay_mode]||r.pay_mode}</div></div>
+    <div>${moneySpan(r.profit)}</div></div>`).join('')
+    : '<div class="empty">还没有记录，去「录入」页上传第一张课表吧</div>';
+}
+function setBig(id, v){
+  const el=$('#'+id); el.textContent = (v>=0?'¥':'−¥')+Math.abs(v).toFixed(0);
+  el.className = 'big '+moneyClass(v);
+}
+function setCost(id, v){
+  const el=$('#'+id);
+  el.textContent = '¥'+v.toFixed(0);
+  el.className = 'big neg';
+}
+function setIncome(id, v){
+  const el=$('#'+id);
+  el.textContent = '¥'+v.toFixed(0);
+  el.className = 'big pos';
+}
+
+function renderTeacherSalary(arr){
+  const g = {};
+  arr.forEach(r=>{ const k = r.teacher || '未指定'; g[k]=g[k]||{c:0,n:0};
+    g[k].c+=r.cost||0; g[k].n+=1; });
+  const rows = Object.entries(g).sort((a,b)=>b[1].c-a[1].c);
+  if(!rows.length) return '<div class="empty">区间内还没有记录</div>';
+  const total = rows.reduce((s,[,v])=>s+v.c,0);
+  const body = rows.map(([k,v])=>`
+    <div class="row"><div><div style="font-weight:600;">${k}</div>
+    <div class="muted">${v.n} 节 · 按课次提成</div></div>
+    <div class="num" style="color:#16a34a;font-weight:700;">¥${v.c.toFixed(0)}</div></div>`).join('');
+  return body + `<div class="row" style="border-top:1px solid #eee;margin-top:4px;padding-top:8px;">
+    <div style="font-weight:700;">工资合计</div><div></div>
+    <div class="num" style="color:#16a34a;font-weight:700;">¥${total.toFixed(0)}</div></div>`;
+}
+
+// init
+setRange('month');
+loadTeachers();
+// 区间切换事件
+document.querySelectorAll('[data-range]').forEach(b=>{ b.onclick=()=>setRange(b.dataset.range); });
+$('#range-start').onchange = ()=>setRange('custom', $('#range-start').value, $('#range-end').value);
+$('#range-end').onchange = ()=>setRange('custom', $('#range-start').value, $('#range-end').value);
+</script>
+</body>
+</html>
